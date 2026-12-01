@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Виджет расписания</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      overflow: hidden;
+    }
+
+    .widget-wrap {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px;
+    }
+
+    .schedule-widget {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 165px;
+      border-radius: 30px;
+      padding: 16px 18px 14px;
+      color: #ffffff;
+      background: linear-gradient(135deg, #c67109 0%, #b35f04 55%, #8f4700 100%);
+      box-shadow:
+        0 14px 28px -10px rgba(0, 0, 0, 0.35),
+        inset 1.5px 1.5px 1px rgba(255, 255, 255, 0.32),
+        inset -1.5px -1.5px 2px rgba(0, 0, 0, 0.22);
+      display: grid;
+      grid-template-columns: 1.28fr 0.92fr;
+      gap: 14px;
+      overflow: hidden;
+    }
+
+    .left-col {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-width: 0;
+      z-index: 1;
+    }
+
+    .top-label {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      opacity: 0.92;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .main-lesson-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 6px 0;
+    }
+
+    .subject-icon-box {
+      width: 54px;
+      height: 54px;
+      flex-shrink: 0;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.18);
+      box-shadow:
+        inset 1px 1px 1px rgba(255, 255, 255, 0.25),
+        0 4px 10px rgba(0, 0, 0, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      line-height: 1;
+    }
+
+    .subject-meta {
+      min-width: 0;
+    }
+
+    .subject-title {
+      font-size: 19px;
+      font-weight: 800;
+      line-height: 1.12;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.38);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tag-pill {
+      display: inline-block;
+      margin-top: 5px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(0, 0, 0, 0.26);
+      box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.22);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .time-block {
+      line-height: 1.05;
+    }
+
+    .time-range {
+      font-size: clamp(20px, 5.2vw, 28px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      text-shadow: 0 2px 5px rgba(0, 0, 0, 0.4);
+      white-space: nowrap;
+    }
+
+    .day-hint {
+      margin-top: 2px;
+      font-size: 13px;
+      font-weight: 700;
+      opacity: 0.92;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    }
+
+    .dots-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+      flex-wrap: wrap;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.36);
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+
+    .dot.active {
+      background: #ffffff;
+      transform: scale(1.2);
+    }
+
+    .next-panel {
+      background: rgba(255, 255, 255, 0.14);
+      box-shadow: inset 1px 1px 1px rgba(255, 255, 255, 0.18);
+      border-radius: 20px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 8px;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .next-header {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      opacity: 0.9;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+    }
+
+    .next-item {
+      cursor: pointer;
+      padding: 2px 4px;
+      border-radius: 10px;
+      transition: background 0.15s ease;
+    }
+
+    .next-item:active {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .next-item-title {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.2;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .next-item-sub {
+      font-size: 11px;
+      font-weight: 600;
+      opacity: 0.86;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .empty-next {
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.3;
+      opacity: 0.88;
+    }
+  </style>
+</head>
+<body>
+  <div class="widget-wrap">
+    <div class="schedule-widget" id="widgetCard">
+      <div class="left-col">
+        <div class="top-label" id="statusLabel">СЛЕДУЮЩИЙ УРОК</div>
+
+        <div class="main-lesson-row">
+          <div class="subject-icon-box" id="lessonIcon">📘</div>
+          <div class="subject-meta">
+            <div class="subject-title" id="lessonTitle">Урок</div>
+            <div class="tag-pill" id="lessonTag">1 урок</div>
+          </div>
+        </div>
+
+        <div class="time-block">
+          <div class="time-range" id="lessonTime">8:00 – 8:35</div>
+          <div class="day-hint" id="dayHint">Сегодня</div>
+          <div class="dots-row" id="dotsRow"></div>
+        </div>
+      </div>
+
+      <div class="next-panel">
+        <div class="next-header">ДАЛЬШЕ</div>
+        <div id="nextList"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SCHEDULE = {
+      1: [ // Понедельник
+        { num: 1, title: 'РОВ', start: '8:00', end: '8:35', icon: '🇷🇺', note: '1 урок' },
+        { num: 2, title: 'Англ. язык', start: '8:55', end: '9:35', icon: '🇬🇧', note: '2 урок' },
+        { num: 3, title: 'Алгебра', start: '9:50', end: '10:30', icon: '➗', note: 'Edsoo' },
+        { num: 4, title: 'Алгебра', start: '10:45', end: '11:25', icon: '➗', note: '4 урок' },
+        { num: 5, title: 'Право', start: '11:40', end: '12:20', icon: '⚖️', note: '5 урок' },
+        { num: 6, title: 'География', start: '12:35', end: '13:15', icon: '🌍', note: '6 урок' },
+        { num: 7, title: 'Физика', start: '13:30', end: '14:10', icon: '⚛️', note: '§' }
+      ],
+      2: [ // Вторник
+        { num: 1, title: 'Англ. язык', start: '8:00', end: '8:40', icon: '🇬🇧', note: '1 урок' },
+        { num: 2, title: 'Англ. язык', start: '8:55', end: '9:35', icon: '🇬🇧', note: '2 урок' },
+        { num: 3, title: 'Русский язык', start: '9:50', end: '10:30', icon: '✍️', note: '3 урок' },
+        { num: 4, title: 'Литература', start: '10:45', end: '11:25', icon: '📚', note: '4 урок' },
+        { num: 5, title: 'Вероятность и статис', start: '11:40', end: '12:20', icon: '📊', note: 'Edsoo' },
+        { num: 6, title: 'История', start: '12:35', end: '13:15', icon: '🏛️', note: '6 урок' }
+      ],
+      3: [ // Среда
+        { num: 1, title: 'Алгебра', start: '8:00', end: '8:40', icon: '➗', note: 'Edsoo' },
+        { num: 2, title: 'Алгебра', start: '8:55', end: '9:35', icon: '➗', note: '2 урок' },
+        { num: 3, title: 'индивид проект 10', start: '9:50', end: '10:30', icon: '📝', note: 'В тетради' },
+        { num: 4, title: 'Физика', start: '10:45', end: '11:25', icon: '⚛️', note: '§' },
+        { num: 5, title: 'Англ. язык', start: '11:40', end: '12:20', icon: '🇬🇧', note: '5 урок' },
+        { num: 6, title: 'Англ. язык', start: '12:35', end: '13:15', icon: '🇬🇧', note: '6 урок' },
+        { num: 7, title: 'Литература', start: '13:30', end: '14:10', icon: '📚', note: '7 урок' }
+      ],
+      4: [ // Четверг
+        { num: 1, title: 'Россия - мои горизон', start: '8:00', end: '8:35', icon: '🧭', note: '1 урок' },
+        { num: 2, title: 'Обществознание', start: '8:55', end: '9:35', icon: '🏛️', note: '2 урок' },
+        { num: 3, title: 'Обществознание', start: '9:50', end: '10:30', icon: '🏛️', note: '3 урок' },
+        { num: 4, title: 'Русский язык', start: '10:45', end: '11:25', icon: '✍️', note: '4 урок' },
+        { num: 5, title: 'Литература', start: '11:40', end: '12:20', icon: '📚', note: '5 урок' },
+        { num: 6, title: 'Физкультура', start: '12:35', end: '13:15', icon: '🏃', note: '6 урок' },
+        { num: 7, title: 'Геометрия', start: '13:30', end: '14:10', icon: '📐', note: 'Edsoo' }
+      ],
+      5: [ // Пятница
+        { num: 1, title: 'Обществознание', start: '8:00', end: '8:40', icon: '🏛️', note: '1 урок' },
+        { num: 2, title: 'Обществознание', start: '8:55', end: '9:35', icon: '🏛️', note: '2 урок' },
+        { num: 3, title: 'Геометрия', start: '9:50', end: '10:30', icon: '📐', note: 'Edsoo' },
+        { num: 4, title: 'Геометрия', start: '10:45', end: '11:25', icon: '📐', note: '4 урок' },
+        { num: 5, title: 'История', start: '11:40', end: '12:20', icon: '🏛️', note: '5 урок' },
+        { num: 6, title: 'Химия', start: '12:35', end: '13:15', icon: '🧪', note: '6 урок' }
+      ],
+      6: [ // Суббота
+        { num: 1, title: 'Биология', start: '8:00', end: '8:40', icon: '🧬', note: '1 урок' },
+        { num: 2, title: 'ОБЗР', start: '8:45', end: '9:25', icon: '🛡️', note: 'В тетради' },
+        { num: 3, title: 'Информатика', start: '9:30', end: '10:10', icon: '💻', note: 'lesson.edu.ru' },
+        { num: 4, title: 'Физкультура', start: '10:15', end: '10:55', icon: '🏃', note: '4 урок' },
+        { num: 5, title: 'англ в современ мире', start: '11:00', end: '11:40', icon: '🌐', note: '5 урок' },
+        { num: 6, title: 'англ в современ мире', start: '11:45', end: '12:25', icon: '🌐', note: '6 урок' }
+      ]
+    };
+
+    function toMinutes(str) {
+      const [h, m] = str.split(':').map(Number);
+      return h * 60 + m;
+    }
+
+    function getAutoContext() {
+      const now = new Date();
+      const day = now.getDay(); // 0 = вс, 1 = пн ... 6 = сб
+      const mins = now.getHours() * 60 + now.getMinutes();
+
+      const activeDay = (day >= 1 && day <= 6) ? day : 1;
+      const lessons = SCHEDULE[activeDay];
+      const isWeekend = (day === 0);
+
+      if (isWeekend) {
+        return { dayNum: 1, index: 0, status: 'СЛЕДУЮЩИЙ УРОК', dayHint: 'Понедельник' };
+      }
+
+      for (let i = 0; i < lessons.length; i++) {
+        const s = toMinutes(lessons[i].start);
+        const e = toMinutes(lessons[i].end);
+        if (mins >= s && mins <= e) {
+          return { dayNum: activeDay, index: i, status: 'СЕЙЧАС ИДЁТ', dayHint: 'Сегодня' };
+        }
+        if (mins < s) {
+          return { dayNum: activeDay, index: i, status: 'СЛЕДУЮЩИЙ УРОК', dayHint: 'Сегодня' };
+        }
+      }
+
+      const nextDay = activeDay === 6 ? 1 : activeDay + 1;
+      return {
+        dayNum: nextDay,
+        index: 0,
+        status: 'СЛЕДУЮЩИЙ УРОК',
+        dayHint: activeDay === 6 ? 'Понедельник' : 'Завтра'
+      };
+    }
+
+    const autoCtx = getAutoContext();
+    let currentDayNum = autoCtx.dayNum;
+    let selectedIndex = autoCtx.index;
+    let manualOverride = false;
+
+    function render() {
+      const lessons = SCHEDULE[currentDayNum] || SCHEDULE[1];
+      if (selectedIndex >= lessons.length) selectedIndex = 0;
+
+      const current = lessons[selectedIndex];
+      const now = new Date();
+      const mins = now.getHours() * 60 + now.getMinutes();
+      const s = toMinutes(current.start);
+      const e = toMinutes(current.end);
+
+      let statusText = 'СЛЕДУЮЩИЙ УРОК';
+      if (!manualOverride && currentDayNum === autoCtx.dayNum && autoCtx.dayHint === 'Сегодня') {
+        if (mins >= s && mins <= e) statusText = 'СЕЙЧАС ИДЁТ';
+      } else if (manualOverride) {
+        statusText = `${current.num} УРОК`;
+      } else {
+        statusText = autoCtx.status;
+      }
+
+      document.getElementById('statusLabel').textContent = statusText;
+      document.getElementById('lessonIcon').textContent = current.icon;
+      document.getElementById('lessonTitle').textContent = current.title;
+      document.getElementById('lessonTag').textContent = current.note;
+      document.getElementById('lessonTime').textContent = `${current.start} – ${current.end}`;
+      document.getElementById('dayHint').textContent =
+        manualOverride
+          ? ['', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота'][currentDayNum]
+          : (currentDayNum === autoCtx.dayNum ? autoCtx.dayHint : 'Завтра');
+
+      const dotsRow = document.getElementById('dotsRow');
+      dotsRow.innerHTML = '';
+      lessons.forEach((_, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'dot' + (idx === selectedIndex ? ' active' : '');
+        btn.type = 'button';
+        btn.setAttribute('aria-label', `Урок ${idx + 1}`);
+        btn.onclick = () => {
+          manualOverride = true;
+          selectedIndex = idx;
+          render();
+        };
+        dotsRow.appendChild(btn);
+      });
+
+      const nextList = document.getElementById('nextList');
+      nextList.innerHTML = '';
+      const upcoming = lessons.slice(selectedIndex + 1, selectedIndex + 4);
+
+      if (!upcoming.length) {
+        const div = document.createElement('div');
+        div.className = 'empty-next';
+        div.textContent = 'Это последний урок дня ✨';
+        nextList.appendChild(div);
+      } else {
+        upcoming.forEach((item, offset) => {
+          const idx = selectedIndex + 1 + offset;
+          const row = document.createElement('div');
+          row.className = 'next-item';
+          row.onclick = () => {
+            manualOverride = true;
+            selectedIndex = idx;
+            render();
+          };
+          row.innerHTML = `
+            <div class="next-item-title"><span>${item.icon}</span><span>${item.title}</span></div>
+            <div class="next-item-sub">${item.start} · ${item.note}</div>
+          `;
+          nextList.appendChild(row);
+        });
+      }
+    }
+
+    let touchStartX = 0;
+    const card = document.getElementById('widgetCard');
+    card.addEventListener('touchstart', (e) => {
+      touchStartX = e.changedTouches[0].clientX;
+    }, { passive: true });
+
+    card.addEventListener('touchend', (e) => {
+      const diff = e.changedTouches[0].clientX - touchStartX;
+      const lessons = SCHEDULE[currentDayNum] || SCHEDULE[1];
+      if (Math.abs(diff) > 35) {
+        manualOverride = true;
+        if (diff < 0) {
+          selectedIndex = (selectedIndex + 1) % lessons.length;
+        } else {
+          selectedIndex = (selectedIndex - 1 + lessons.length) % lessons.length;
+        }
+        render();
+      }
+    }, { passive: true });
+
+    render();
+  </script>
+</body>
+</html>
